@@ -1,0 +1,62 @@
+{
+    "Dummy Baseline": {
+        "accuracy": 0.6992724333063864,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "roc_auc": 0.5,
+        "pr_auc": 0.30072756669361356,
+        "true_negatives": 865,
+        "false_positives": 0,
+        "false_negatives": 372,
+        "true_positives": 0
+    },
+    "Multinomial Naive Bayes (Text Only)": {
+        "accuracy": 0.9757477768795473,
+        "precision": 0.9672131147540983,
+        "recall": 0.9516129032258065,
+        "f1": 0.959349593495935,
+        "roc_auc": 0.9974392442041147,
+        "pr_auc": 0.9937640948168485,
+        "true_negatives": 853,
+        "false_positives": 12,
+        "false_negatives": 18,
+        "true_positives": 354
+    },
+    "Logistic Regression (Hybrid)": {
+        "accuracy": 0.978981406628941,
+        "precision": 0.9576719576719577,
+        "recall": 0.9731182795698925,
+        "f1": 0.9653333333333334,
+        "roc_auc": 0.9946827024675243,
+        "pr_auc": 0.9647879065339396,
+        "true_negatives": 849,
+        "false_positives": 16,
+        "false_negatives": 10,
+        "true_positives": 362
+    },
+    "Linear SVM (Hybrid)": {
+        "accuracy": 0.9814066289409863,
+        "precision": 0.9604221635883905,
+        "recall": 0.978494623655914,
+        "f1": 0.9693741677762983,
+        "roc_auc": 0.9957548635713842,
+        "pr_auc": 0.967626227905962,
+        "true_negatives": 850,
+        "false_positives": 15,
+        "false_negatives": 8,
+        "true_positives": 364
+    },
+    "Random Forest (Hybrid)": {
+        "accuracy": 0.9765561843168957,
+        "precision": 0.9673024523160763,
+        "recall": 0.9543010752688172,
+        "f1": 0.9607577807848444,
+        "roc_auc": 0.9969979489091926,
+        "pr_auc": 0.9931108059636437,
+        "true_negatives": 853,
+        "false_positives": 12,
+        "false_negatives": 17,
+        "true_positives": 355
+    }
+}

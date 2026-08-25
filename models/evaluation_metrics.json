@@ -1,0 +1,235 @@
+{
+    "champion_model": "Model B1 (SBERT + Metadata + Logistic Regression)",
+    "optimal_threshold": 0.6000000000000001,
+    "test_metrics": {
+        "accuracy": 0.9769503546099291,
+        "precision": 0.9852941176470589,
+        "recall": 0.9241379310344827,
+        "f1": 0.9537366548042705,
+        "legitimate_recall": 0.9952267303102625,
+        "false_positive_rate": 0.00477326968973747,
+        "false_positives": 4,
+        "false_negatives": 22,
+        "true_positives": 268,
+        "true_negatives": 834,
+        "confusion_matrix": [
+            [
+                834,
+                4
+            ],
+            [
+                22,
+                268
+            ]
+        ],
+        "optimal_threshold": 0.6000000000000001
+    },
+    "comparison_results": {
+        "Model B1 (SBERT + Metadata + Logistic Regression)": {
+            "accuracy": 0.9769503546099291,
+            "precision": 0.9852941176470589,
+            "recall": 0.9241379310344827,
+            "f1": 0.9537366548042705,
+            "legitimate_recall": 0.9952267303102625,
+            "false_positive_rate": 0.00477326968973747,
+            "false_positives": 4,
+            "false_negatives": 22,
+            "true_positives": 268,
+            "true_negatives": 834,
+            "confusion_matrix": [
+                [
+                    834,
+                    4
+                ],
+                [
+                    22,
+                    268
+                ]
+            ],
+            "optimal_threshold": 0.6000000000000001
+        },
+        "Model B2 (SBERT + Metadata + Linear SVM)": {
+            "accuracy": 0.9778368794326241,
+            "precision": 0.974910394265233,
+            "recall": 0.9379310344827586,
+            "f1": 0.9560632688927944,
+            "legitimate_recall": 0.9916467780429594,
+            "false_positive_rate": 0.008353221957040573,
+            "false_positives": 7,
+            "false_negatives": 18,
+            "true_positives": 272,
+            "true_negatives": 831,
+            "confusion_matrix": [
+                [
+                    831,
+                    7
+                ],
+                [
+                    18,
+                    272
+                ]
+            ],
+            "optimal_threshold": 0.49
+        },
+        "Model B3 (SBERT + Metadata + Random Forest)": {
+            "accuracy": 0.9663120567375887,
+            "precision": 0.9772727272727273,
+            "recall": 0.8896551724137931,
+            "f1": 0.9314079422382672,
+            "legitimate_recall": 0.9928400954653938,
+            "false_positive_rate": 0.007159904534606206,
+            "false_positives": 6,
+            "false_negatives": 32,
+            "true_positives": 258,
+            "true_negatives": 832,
+            "confusion_matrix": [
+                [
+                    832,
+                    6
+                ],
+                [
+                    32,
+                    258
+                ]
+            ],
+            "optimal_threshold": 0.73
+        },
+        "Model B4 (SBERT + Metadata + HistGradientBoosting)": {
+            "accuracy": 0.9645390070921985,
+            "precision": 0.9734848484848485,
+            "recall": 0.8862068965517241,
+            "f1": 0.9277978339350181,
+            "legitimate_recall": 0.9916467780429594,
+            "false_positive_rate": 0.008353221957040573,
+            "false_positives": 7,
+            "false_negatives": 33,
+            "true_positives": 257,
+            "true_negatives": 831,
+            "confusion_matrix": [
+                [
+                    831,
+                    7
+                ],
+                [
+                    33,
+                    257
+                ]
+            ],
+            "optimal_threshold": 0.78
+        }
+    },
+    "banking_hard_negative_evaluation": {
+        "accuracy": 1.0,
+        "ham_recall": 1.0,
+        "spam_recall": 1.0,
+        "correct": 15,
+        "total": 15,
+        "details": [
+            {
+                "subject": "Salary Credit \u2013 INR 48,000",
+                "expected": "HAM",
+                "predicted": "HAM",
+                "spam_prob": "0.0%",
+                "correct": "\u2705"
+            },
+            {
+                "subject": "Debit Card Transaction \u2013 INR 1,500",
+                "expected": "HAM",
+                "predicted": "HAM",
+                "spam_prob": "0.0%",
+                "correct": "\u2705"
+            },
+            {
+                "subject": "ATM Withdrawal \u2013 INR 4,000",
+                "expected": "HAM",
+                "predicted": "HAM",
+                "spam_prob": "0.0%",
+                "correct": "\u2705"
+            },
+            {
+                "subject": "UPI Payment \u2013 INR 800",
+                "expected": "HAM",
+                "predicted": "HAM",
+                "spam_prob": "0.0%",
+                "correct": "\u2705"
+            },
+            {
+                "subject": "Fixed Deposit Maturity \u2013 INR 1,50,000",
+                "expected": "HAM",
+                "predicted": "HAM",
+                "spam_prob": "0.0%",
+                "correct": "\u2705"
+            },
+            {
+                "subject": "Loan EMI Deducted \u2013 INR 22,000",
+                "expected": "HAM",
+                "predicted": "HAM",
+                "spam_prob": "0.0%",
+                "correct": "\u2705"
+            },
+            {
+                "subject": "Account Statement \u2013 August 2026",
+                "expected": "HAM",
+                "predicted": "HAM",
+                "spam_prob": "3.8%",
+                "correct": "\u2705"
+            },
+            {
+                "subject": "Interest Credited \u2013 INR 950",
+                "expected": "HAM",
+                "predicted": "HAM",
+                "spam_prob": "0.0%",
+                "correct": "\u2705"
+            },
+            {
+                "subject": "Credit Card Bill \u2013 August 2026",
+                "expected": "HAM",
+                "predicted": "HAM",
+                "spam_prob": "0.0%",
+                "correct": "\u2705"
+            },
+            {
+                "subject": "NEFT Transfer Successful \u2013 INR 12,000",
+                "expected": "HAM",
+                "predicted": "HAM",
+                "spam_prob": "0.0%",
+                "correct": "\u2705"
+            },
+            {
+                "subject": "URGENT: Verify Your Account or Face Suspension",
+                "expected": "SPAM",
+                "predicted": "SPAM",
+                "spam_prob": "100.0%",
+                "correct": "\u2705"
+            },
+            {
+                "subject": "Your Card Has Been Blocked \u2013 Reactivate Immediately",
+                "expected": "SPAM",
+                "predicted": "SPAM",
+                "spam_prob": "99.6%",
+                "correct": "\u2705"
+            },
+            {
+                "subject": "Claim Your Tax Refund \u2013 INR 15,000",
+                "expected": "SPAM",
+                "predicted": "SPAM",
+                "spam_prob": "97.4%",
+                "correct": "\u2705"
+            },
+            {
+                "subject": "Congratulations! You Won INR 5,00,000",
+                "expected": "SPAM",
+                "predicted": "SPAM",
+                "spam_prob": "99.4%",
+                "correct": "\u2705"
+            },
+            {
+                "subject": "Complete KYC Now or Account Will Be Frozen",
+                "expected": "SPAM",
+                "predicted": "SPAM",
+                "spam_prob": "99.7%",
+                "correct": "\u2705"
+            }
+        ]
+    }
+}

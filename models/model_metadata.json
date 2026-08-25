@@ -1,0 +1,34 @@
+{
+    "project_name": "Intelligent Email Spam Detection System",
+    "nlp_engine": "Sentence-BERT (all-MiniLM-L6-v2) + Engineered Metadata",
+    "embedding_dimension": 384,
+    "total_features": 408,
+    "metadata_features": 24,
+    "meta_weight": 0.5,
+    "dataset_size": 7515,
+    "ham_count": 5582,
+    "spam_count": 1933,
+    "best_model": "Model B1 (SBERT + Metadata + Logistic Regression)",
+    "optimal_threshold": 0.6000000000000001,
+    "accuracy": 0.9769503546099291,
+    "precision": 0.9852941176470589,
+    "recall": 0.9241379310344827,
+    "f1_score": 0.9537366548042705,
+    "legitimate_recall": 0.9952267303102625,
+    "false_positive_rate": 0.00477326968973747,
+    "false_positives": 4,
+    "false_negatives": 22,
+    "confusion_matrix": [
+        [
+            834,
+            4
+        ],
+        [
+            22,
+            268
+        ]
+    ],
+    "banking_eval_accuracy": 1.0,
+    "banking_eval_ham_recall": 1.0,
+    "banking_eval_spam_recall": 1.0
+}
