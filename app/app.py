@@ -1,12 +1,10 @@
 """
-Production Streamlit Web Application: Intelligent Email Spam Detection System
-Polished, enterprise-grade AI email security dashboard for B.Tech project demo & technical interviews.
-Preserves Sentence-BERT + 24 Metadata Features, Calibrated Probabilities, and ML Pipeline.
+Streamlit dashboard for the Email Spam Detection System.
 """
 
 import sys
 import json
-import torch  # Pre-import torch to avoid Streamlit module watcher conflicts
+import torch
 from pathlib import Path
 
 # Add project root to sys.path
@@ -23,7 +21,7 @@ import seaborn as sns
 from src.predict import EmailSpamPredictor
 from src.embedding import get_embedding_model
 
-# Configure Streamlit Page Settings
+# Page configuration
 st.set_page_config(
     page_title="Intelligent Email Spam Detection System",
     page_icon="🛡️",
@@ -31,7 +29,7 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS Styling for Modern Dark Theme AI Dashboard
+# Custom CSS styling
 st.markdown("""
 <style>
     /* Dark Theme Core */
@@ -215,7 +213,6 @@ st.markdown("""
 
 @st.cache_resource
 def init_sbert_model():
-    """Cache SBERT embedding transformer weights in Streamlit memory."""
     return get_embedding_model()
 
 
@@ -250,9 +247,7 @@ def load_metadata():
 predictor = load_predictor()
 metadata = load_metadata()
 
-# -----------------------------------------------------------------------------
-# SIDEBAR
-# -----------------------------------------------------------------------------
+# Sidebar
 st.sidebar.markdown("<h2 style='margin-bottom: 0px;'>🛡️ Email Security</h2>", unsafe_allow_html=True)
 st.sidebar.markdown("<p style='color: #64748b; font-size: 0.85rem;'>Intelligent Spam Classifier</p>", unsafe_allow_html=True)
 
@@ -265,7 +260,6 @@ page = st.sidebar.radio(
 st.sidebar.markdown("---")
 st.sidebar.markdown("<p style='font-size: 0.8rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;'>Model Summary</p>", unsafe_allow_html=True)
 
-# Compact Sidebar Metrics
 st.sidebar.markdown(f"""
 <div style='background-color: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; font-size: 0.85rem; line-height: 1.8;'>
     <div><b>Dataset Size:</b> <span style='color: #38bdf8;'>{metadata.get('dataset_size', 7515):,}</span> Emails</div>
@@ -276,9 +270,7 @@ st.sidebar.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-# -----------------------------------------------------------------------------
-# HEADER
-# -----------------------------------------------------------------------------
+# Header
 st.markdown("""
 <div class="header-card">
     <div class="header-title">Intelligent Email Spam Detection System</div>
@@ -286,21 +278,18 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-# -----------------------------------------------------------------------------
-# PAGE 1: LIVE SPAM CHECKER
-# -----------------------------------------------------------------------------
 if "latest_analysis" not in st.session_state:
     st.session_state["latest_analysis"] = None
 
+# Live spam checker
 if page == "🔍 Live Spam Checker":
     
-    # Preset Session State Handling
     if "preset_subj" not in st.session_state:
         st.session_state["preset_subj"] = ""
     if "preset_body" not in st.session_state:
         st.session_state["preset_body"] = ""
 
-    # Helper function to load and analyze preset
+    # Load a sample email
     def load_preset(subj, body):
         st.session_state["preset_subj"] = subj
         st.session_state["preset_body"] = body
@@ -312,7 +301,7 @@ if page == "🔍 Live Spam Checker":
             res["attachment_count"] = 0
             st.session_state["latest_analysis"] = res
 
-    # Sample Test Presets Section (Compact & Visually Consistent)
+    # Sample emails
     st.markdown("<p style='font-size: 0.9rem; font-weight: 600; color: #94a3b8; margin-bottom: 8px;'>SELECT SAMPLE PRESET TO TEST:</p>", unsafe_allow_html=True)
     col_p1, col_p2, col_p3, col_p4, col_p5, col_p6 = st.columns(6)
 
@@ -360,7 +349,6 @@ if page == "🔍 Live Spam Checker":
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    # 2-Column Split: Input on Left, Result Card on Right
     col_input, col_result = st.columns([1, 1], gap="large")
 
     with col_input:
@@ -385,7 +373,6 @@ if page == "🔍 Live Spam Checker":
             else:
                 html_payload = "<html><body>" + body_input + "</body></html>" if has_html_check else ""
                 
-                # Perform real prediction using exact backend model
                 result = predictor.predict_email(
                     subject=subject_input,
                     body=body_input,
@@ -397,7 +384,6 @@ if page == "🔍 Live Spam Checker":
                 result["html_content"] = html_payload
                 result["attachment_count"] = attachment_count_input
 
-                # Save to shared application state for single source of truth
                 st.session_state["latest_analysis"] = result
 
                 label = result["label"]
@@ -406,9 +392,6 @@ if page == "🔍 Live Spam Checker":
                 conf_level = result["confidence_level"]
                 recommendation = result["recommendation"]
 
-                # -------------------------------------------------------------
-                # PRIMARY RESULT CARD
-                # -------------------------------------------------------------
                 if is_uncertain:
                     card_class = "result-card-uncertain"
                     badge_markup = f'<div class="badge-uncertain">⚠️ MEDIUM SPAM PROBABILITY</div>'
@@ -452,41 +435,30 @@ if page == "🔍 Live Spam Checker":
 
                 st.progress(result["spam_probability"])
 
-                # -------------------------------------------------------------
-                # "WHY DID THE MODEL DECIDE THIS?" (4-6 COMPACT SIGNALS)
-                # -------------------------------------------------------------
                 st.markdown("<h5 style='margin-top: 18px; margin-bottom: 10px; font-weight: 700; color: #f1f5f9;'>Why Did The Model Decide This?</h5>", unsafe_allow_html=True)
 
-                # Collect top 4-6 signals reflecting real model output
                 displayed_signals = []
 
                 if label == "HAM":
-                    # Show legitimate signals first
                     for leg in result["legitimate_signals"][:5]:
                         displayed_signals.append((leg, "positive"))
                     for rsk in result["risk_signals"][:2]:
                         displayed_signals.append((rsk, "risk"))
                 else:
-                    # Show risk signals first
                     for rsk in result["risk_signals"][:5]:
                         displayed_signals.append((rsk, "risk"))
                     for leg in result["legitimate_signals"][:2]:
                         displayed_signals.append((leg, "positive"))
 
-                # Limit to 6 signals max for clean readability
                 displayed_signals = displayed_signals[:6]
 
                 for sig_text, sig_type in displayed_signals:
                     sig_class = "signal-item-positive" if sig_type == "positive" else "signal-item-risk"
                     st.markdown(f'<div class="{sig_class}">{sig_text}</div>', unsafe_allow_html=True)
 
-                # -------------------------------------------------------------
-                # COMPACT RISK SUMMARY SECTION
-                # -------------------------------------------------------------
                 st.markdown("<h5 style='margin-top: 18px; margin-bottom: 10px; font-weight: 700; color: #f1f5f9;'>Risk Summary</h5>", unsafe_allow_html=True)
                 sf = result["structural_features"]
 
-                # 1. Suspicious URL
                 if sf.get("suspicious_url_count", 0) > 0:
                     url_status = "⚠️ Suspicious URL — Detected"
                     url_class = "signal-item-risk"
@@ -494,7 +466,6 @@ if page == "🔍 Live Spam Checker":
                     url_status = "✓ Suspicious URL — Not detected"
                     url_class = "signal-item-positive"
 
-                # 2. Credential Request
                 if sf.get("phishing_keyword_count", 0) > 0:
                     cred_status = "⚠️ Credential Request — Detected"
                     cred_class = "signal-item-risk"
@@ -502,7 +473,6 @@ if page == "🔍 Live Spam Checker":
                     cred_status = "✓ Credential Request — Not detected"
                     cred_class = "signal-item-positive"
 
-                # 3. OTP/PIN/Password Request
                 comb_text = (subject_input + " " + body_input).lower()
                 if any(w in comb_text for w in ["otp", "pin", "password", "cvv", "passcode"]):
                     otp_status = "⚠️ OTP/PIN/Password Request — Detected"
@@ -511,7 +481,6 @@ if page == "🔍 Live Spam Checker":
                     otp_status = "✓ OTP/PIN/Password Request — Not detected"
                     otp_class = "signal-item-positive"
 
-                # 4. Urgency/Threat Language
                 if sf.get("urgent_word_count", 0) > 0:
                     urg_status = "⚠️ Urgency/Threat Language — Detected"
                     urg_class = "signal-item-risk"
@@ -527,9 +496,7 @@ if page == "🔍 Live Spam Checker":
         else:
             st.info("👈 Enter email details on the left and click **Analyze & Classify Email** to view security results.")
 
-# -----------------------------------------------------------------------------
-# PAGE 2: EMAIL ANALYSIS (FULLY DYNAMIC INSPECTION DASHBOARD)
-# -----------------------------------------------------------------------------
+# Email analysis
 elif page == "📊 Email Analysis":
     st.subheader("📊 Deep Email Feature & Structural Inspection")
     st.write("Perform detailed inspection of the 24 structural, NLP, and security features extracted for the currently analyzed email.")
@@ -546,7 +513,6 @@ elif page == "📊 Email Analysis":
         </div>
         """, unsafe_allow_html=True)
         
-        # Option to analyze email directly on this page if desired
         with st.expander("🔍 Or Analyze an Email Directly Here"):
             direct_subj = st.text_input("Subject Line:", value="", key="direct_subj_input")
             direct_body = st.text_area("Email Body:", value="", height=120, key="direct_body_input")
@@ -571,9 +537,6 @@ elif page == "📊 Email Analysis":
         subj = res.get("subject", "")
         body = res.get("body", "")
 
-        # -------------------------------------------------------------
-        # 1. DYNAMIC EMAIL CONTEXT & MODEL SUMMARY CARD
-        # -------------------------------------------------------------
         label_color = "#34d399" if label == "HAM" else "#f87171"
         class_display = "NOT SPAM (HAM)" if label == "HAM" else "SPAM"
 
@@ -603,9 +566,6 @@ elif page == "📊 Email Analysis":
         </div>
         """, unsafe_allow_html=True)
 
-        # -------------------------------------------------------------
-        # 2. DYNAMIC EXTRACTED METADATA & STRUCTURAL FEATURES (12 METRICS)
-        # -------------------------------------------------------------
         st.markdown("#### 🔍 Extracted Structural & NLP Feature Vector (24 Features)")
         col1, col2, col3, col4 = st.columns(4)
         col1.metric("Subject Length", f"{sf['subject_length']} chars")
@@ -627,9 +587,6 @@ elif page == "📊 Email Analysis":
 
         st.markdown("<br>", unsafe_allow_html=True)
 
-        # -------------------------------------------------------------
-        # 3. DYNAMIC LEGITIMATE SIGNALS & RISK INDICATORS
-        # -------------------------------------------------------------
         col_sig1, col_sig2 = st.columns(2)
 
         with col_sig1:
@@ -648,9 +605,6 @@ elif page == "📊 Email Analysis":
             else:
                 st.markdown('<div class="signal-item-positive">✓ No significant risk indicators detected.</div>', unsafe_allow_html=True)
 
-        # -------------------------------------------------------------
-        # 4. DYNAMIC RISK SUMMARY CARD
-        # -------------------------------------------------------------
         st.markdown("<br>", unsafe_allow_html=True)
         st.markdown("#### 📋 Comprehensive Security Risk Summary")
         
@@ -676,7 +630,6 @@ elif page == "📊 Email Analysis":
         </div>
         """, unsafe_allow_html=True)
 
-        # Re-inspection expander for fine-grained debugging
         with st.expander("🛠️ Re-Inspect / Test Another Email Content directly on this page"):
             edit_subj = st.text_input("Subject Line:", value=subj, key="edit_subj_input")
             edit_body = st.text_area("Email Body:", value=body, height=120, key="edit_body_input")
@@ -690,9 +643,7 @@ elif page == "📊 Email Analysis":
                     st.session_state["latest_analysis"] = new_res
                     st.rerun()
 
-# -----------------------------------------------------------------------------
-# PAGE 3: MODEL PERFORMANCE (TECHNICAL INTERVIEW / DEMO VIEW)
-# -----------------------------------------------------------------------------
+# Model performance
 elif page == "📈 Model Performance":
     st.subheader("📈 Empirical Model Performance & Benchmark Comparison")
     st.write("Comprehensive metrics evaluated on the isolated 15% test split (1,128 emails) and hard-negative banking evaluation suite.")
@@ -706,7 +657,6 @@ elif page == "📈 Model Performance":
         champion = eval_data.get("champion_model", "Calibrated Classifier")
         thresh = eval_data.get("optimal_threshold", 0.60)
 
-        # Overview Metric Cards
         mcol1, mcol2, mcol3, mcol4 = st.columns(4)
         mcol1.metric("Champion Model", "Linear SVM / LR")
         mcol2.metric("Test Accuracy", f"{test_m.get('accuracy', 0.9770)*100:.2f}%")
@@ -721,7 +671,6 @@ elif page == "📈 Model Performance":
 
         st.markdown("<br>", unsafe_allow_html=True)
 
-        # Multi-Classifier Benchmark Comparison Table
         comp_data = eval_data.get("comparison_results", {})
         if comp_data:
             st.markdown("#### 🏆 Multi-Classifier Benchmark Comparison Table")
@@ -737,7 +686,6 @@ elif page == "📈 Model Performance":
         c_left, c_right = st.columns(2)
 
         with c_left:
-            # Confusion Matrix Visualization
             st.markdown("#### 🔲 Isolated Test Set Confusion Matrix")
             cm = test_m.get("confusion_matrix", [[834, 4], [22, 268]])
             fig, ax = plt.subplots(figsize=(6, 4.5))
@@ -755,7 +703,6 @@ elif page == "📈 Model Performance":
             st.pyplot(fig)
 
         with c_right:
-            # Hard-Negative Banking Evaluation
             banking_eval = eval_data.get("banking_hard_negative_evaluation", {})
             if banking_eval:
                 st.markdown("#### 🏦 Hard-Negative Banking Evaluation")
@@ -772,14 +719,11 @@ elif page == "📈 Model Performance":
                     details_df = pd.DataFrame(details)
                     st.dataframe(details_df, use_container_width=True, height=220)
 
-# -----------------------------------------------------------------------------
-# PAGE 4: PROJECT & METHODOLOGY
-# -----------------------------------------------------------------------------
+# Project & methodology
 elif page == "ℹ️ Project & Methodology":
     st.subheader("ℹ️ End-to-End System Pipeline & Methodology")
     st.write("Detailed architectural breakdown of the Sentence-BERT semantic embedding engine and financial hard-negative calibration pipeline.")
 
-    # Flowchart Diagram
     st.markdown("""
     <div style="background-color: #131f37; border: 1px solid #1e293b; border-radius: 12px; padding: 24px; margin-bottom: 24px; text-align: center;">
         <div style="display: flex; justify-content: space-around; align-items: center; flex-wrap: wrap; gap: 12px;">

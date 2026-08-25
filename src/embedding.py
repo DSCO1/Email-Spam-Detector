@@ -1,6 +1,5 @@
 """
-Sentence-BERT embedding module using sentence-transformers/all-MiniLM-L6-v2.
-Generates 384-dimensional dense semantic vectors for email text.
+Sentence-BERT embedding wrapper using sentence-transformers.
 """
 
 from typing import List, Union
@@ -12,9 +11,7 @@ _EMBEDDER_INSTANCE = None
 
 
 def get_embedding_model() -> SentenceTransformer:
-    """
-    Singleton getter for SentenceTransformer model to prevent reloading weights.
-    """
+    """Get singleton instance of the SentenceTransformer model."""
     global _EMBEDDER_INSTANCE
     if _EMBEDDER_INSTANCE is None:
         _EMBEDDER_INSTANCE = SentenceTransformer(MODEL_NAME)
@@ -26,14 +23,11 @@ def generate_text_embeddings(
     batch_size: int = 64,
     show_progress: bool = False
 ) -> np.ndarray:
-    """
-    Generate 384-dimensional dense semantic embeddings for text or list of texts.
-    """
+    """Generate dense embeddings for a string or list of strings."""
     model = get_embedding_model()
     if isinstance(texts, str):
         texts = [texts]
     
-    # Generate embeddings
     embeddings = model.encode(
         texts,
         batch_size=batch_size,

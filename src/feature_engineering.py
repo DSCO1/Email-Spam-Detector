@@ -1,9 +1,5 @@
 """
-Enhanced feature engineering module for extracting structural, security,
-syntactic, and domain-specific risk signals from email messages.
-Specifically avoids penalizing generic financial terminology.
-Adds legitimate_banking_signal_count and phishing_pressure_score to
-distinguish routine banking notifications from phishing attempts.
+Feature engineering for email metadata and security signals.
 """
 
 import re
@@ -18,7 +14,7 @@ SUSPICIOUS_URL_REGEX = re.compile(r"https?://\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}|
 PUNCTUATION_REGEX = re.compile(r"[!\"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~]")
 CURRENCY_REGEX = re.compile(r"[\$\&\€\£\¥]")
 
-# Explicit Threat & Urgency Phrases (NOT generic financial terms)
+# Urgency and threat phrases
 URGENCY_THREAT_WORDS = {
     "account frozen", "legal action", "suspended within 24 hours", "permanent cancellation",
     "act immediately", "unauthorized attempt", "immediate action required", "verify within 24 hours",
@@ -28,7 +24,7 @@ URGENCY_THREAT_WORDS = {
     "account will be", "must verify", "mandatory to",
 }
 
-# Explicit Credential Phishing Phrases (NOT standalone terms like 'account' or 'payment')
+# Credential phishing phrases
 PHISHING_CREDENTIAL_WORDS = {
     "verify identity", "account suspended", "account locked", "confirm password",
     "update billing", "enter your password", "submit your pin", "verify credentials",
@@ -40,7 +36,8 @@ PHISHING_CREDENTIAL_WORDS = {
     "enter your card number", "enter your cvv", "submit your password",
     "enter your account number", "verify your bank", "confirm your account",
     "click the link below", "click here to claim", "click the secure link",
-    "update your payment method",
+    "update your payment method", "card details and otp", "enter your card details",
+    "submit your login id", "submit your login", "account verification required",
 }
 
 PROMOTIONAL_SPAM_WORDS = {
@@ -50,42 +47,35 @@ PROMOTIONAL_SPAM_WORDS = {
     "double your money", "guaranteed returns", "no risk",
 }
 
-# Patterns that indicate LEGITIMATE banking notifications (not phishing)
+# Legitimate transactional & banking patterns
 LEGITIMATE_BANKING_PATTERNS = {
-    # Core transaction confirmations
     "has been credited", "has been debited", "was completed successfully",
     "was successfully completed", "was completed from", "was processed from",
     "has been transferred", "has been deducted", "has been received",
-    "has been processed", "has been withdrawn",
-    # Balance patterns
+    "has been processed", "has been withdrawn", "was successful", "upi transaction",
+    "payment received", "sent you inr", "upi mandate", "mandate created", "will be credited",
+    "are confirmed", "booking confirmed", "order delivered", "is confirmed",
     "available balance", "updated balance", "current balance",
     "balance: inr", "balance: rs", "closing balance", "opening balance",
-    # Reference patterns
     "transaction reference", "transaction details", "transaction id",
     "transaction ref", "neft reference", "imps reference", "upi reference",
     "upi ref", "neft ref", "imps ref", "rtgs utr", "cheque no", "fd no",
     "loan account", "loan no",
-    # ATM-specific patterns
     "atm cash withdrawal", "cash withdrawal of", "atm withdrawal of",
     "atm id", "atm transaction",
-    # Account/Card patterns
     "account ending", "card ending", "from your account", "to your account",
     "from your savings", "to your savings",
-    # Institutional patterns
     "thank you for banking", "banking with us", "customer services team",
     "digital banking team", "for any queries", "contact our customer service",
     "view the complete transaction", "check your passbook",
     "net banking or mobile banking", "official banking application",
-    # Product-specific patterns
     "maturity amount", "interest has been credited", "interest of inr",
     "emi of inr", "emi has been", "sip installment",
     "reward points summary", "statement for the period",
     "auto-renewed", "has matured", "total dues", "minimum due",
     "due date", "next emi",
-    # Operations
     "successfully registered", "successfully updated",
     "standing instruction", "demand draft",
-    # Short confirmation patterns
     "payment of inr", "withdrawal of inr", "transfer of inr",
     "credited to your", "debited from your",
 }
@@ -120,9 +110,7 @@ FEATURE_COLUMNS = [
 
 
 def extract_features_from_dict(raw_email: Dict[str, Any]) -> Dict[str, Any]:
-    """
-    Extract engineered metadata & security features from a single raw email dictionary.
-    """
+    """Extract metadata and security features from a single raw email dictionary."""
     subject = str(raw_email.get("subject", "") or "")
     body = str(raw_email.get("body", "") or "")
     html_content = str(raw_email.get("html_content", "") or "")
@@ -167,19 +155,20 @@ def extract_features_from_dict(raw_email: Dict[str, Any]) -> Dict[str, Any]:
     url_density = url_count / max(1, word_count)
     avg_word_len = sum(len(w) for w in words) / max(1, word_count)
 
-    # New feature: count of legitimate banking notification patterns
-    legitimate_banking_signal_count = sum(
-        1 for pattern in LEGITIMATE_BANKING_PATTERNS if pattern in lower_text
-    )
-
-    # New feature: phishing pressure = credential + urgency + suspicious URLs combined
-    # This gives a strong composite signal specifically for phishing behavior
+    # Composite phishing pressure score
     phishing_pressure_score = (
         phishing_keyword_count * 3.0 +
         urgent_word_count * 2.0 +
         suspicious_url_count * 2.5 +
         promotional_word_count * 1.5
     )
+
+    # Legitimate banking/transactional pattern count
+    legitimate_banking_signal_count = sum(
+        1 for pattern in LEGITIMATE_BANKING_PATTERNS if pattern in lower_text
+    )
+    if phishing_pressure_score >= 4.0:
+        legitimate_banking_signal_count = max(0, legitimate_banking_signal_count - 1)
 
     return {
         "has_html": has_html,
@@ -210,9 +199,7 @@ def extract_features_from_dict(raw_email: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def add_engineered_features_df(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Compute engineered numerical features for an entire DataFrame.
-    """
+    """Compute engineered numerical features for an entire DataFrame."""
     df = df.copy()
 
     df["subject"] = df["subject"].fillna("")

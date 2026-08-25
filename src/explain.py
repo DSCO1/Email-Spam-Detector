@@ -1,8 +1,5 @@
 """
-Explainable AI (XAI) module for generating transparent, human-readable risk factors,
-legitimate structural signals, and confidence bands for email predictions.
-Uses legitimate_banking_signal_count and phishing_pressure_score features
-to provide accurate explanations. Does NOT penalize generic financial terminology.
+Explanation generator for model prediction risk factors and legitimate signals.
 """
 
 from typing import Dict, Any, List, Tuple
@@ -21,21 +18,10 @@ def categorize_confidence(
     threshold: float = 0.60,
     feat_dict: Dict[str, Any] = None
 ) -> Dict[str, Any]:
-    """
-    Categorize model confidence and generate context-aware email recommendations.
-    
-    Confidence Level:
-    - High: Probability far from decision threshold (|prob - threshold| >= 0.25)
-    - Medium: Moderate distance from threshold (0.10 <= |prob - threshold| < 0.25)
-    - Low: Near decision boundary (|prob - threshold| < 0.10)
-    
-    Recommendation:
-    - Dynamically generated based on actual email features (banking, phishing, urgency, promo, or generic).
-    """
+    """Categorize model confidence and generate context-aware email recommendations."""
     prob_pct = spam_probability * 100.0
     dist = abs(spam_probability - threshold)
 
-    # Determine Model Confidence (distance from threshold)
     if dist >= 0.25:
         confidence_level = "High"
     elif dist >= 0.10:
@@ -46,7 +32,6 @@ def categorize_confidence(
     is_spam = spam_probability >= threshold
     is_uncertain = (dist < 0.10)
 
-    # Extract feature context if available
     feat_dict = feat_dict or {}
     has_banking = feat_dict.get("legitimate_banking_signal_count", 0) > 0
     has_phishing = feat_dict.get("phishing_keyword_count", 0) > 0
@@ -54,7 +39,6 @@ def categorize_confidence(
     has_suspicious_url = feat_dict.get("suspicious_url_count", 0) > 0
     has_promo = feat_dict.get("promotional_word_count", 0) > 0
 
-    # Generate Dynamic Contextual Recommendation
     if is_uncertain:
         recommendation = "Prediction probability is near decision boundary; manual review recommended."
         band = "UNCERTAIN / REVIEW REQUIRED"
@@ -91,12 +75,7 @@ def format_explanations(
     feat_dict: Dict[str, Any],
     is_spam: bool
 ) -> Dict[str, List[str]]:
-    """
-    Format user-facing main risk signals and main legitimate signals.
-    Uses legitimate_banking_signal_count and phishing_pressure_score for
-    accurate, context-aware explanations.
-    Does NOT label generic financial words as spam indicators.
-    """
+    """Format risk signals and legitimate signals for display."""
     risk_signals = []
     legitimate_signals = []
 
@@ -107,7 +86,6 @@ def format_explanations(
     has_banking_signals = feat_dict.get("legitimate_banking_signal_count", 0) > 0
     phishing_pressure = feat_dict.get("phishing_pressure_score", 0)
 
-    # 1. Check Genuine Phishing Risk Signals
     if has_phishing:
         risk_signals.append("⚠️ Credential/password/PIN verification phrase detected")
 
@@ -129,7 +107,6 @@ def format_explanations(
     if phishing_pressure >= 5.0:
         risk_signals.append("⚠️ High phishing pressure score — multiple suspicious indicators combined")
 
-    # 2. Check Legitimate Signals
     if has_banking_signals:
         legitimate_signals.append("✓ Normal transaction notification")
     else:
@@ -155,4 +132,3 @@ def format_explanations(
         "risk_signals": risk_signals,
         "legitimate_signals": legitimate_signals
     }
-

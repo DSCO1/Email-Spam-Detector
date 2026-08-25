@@ -1,9 +1,5 @@
 """
-Inference engine for Sentence-BERT semantic embedding predictions, calibrated probabilities,
-threshold decisioning, confidence classification, and transparent explainability generation.
-Purely relies on Sentence-BERT (all-MiniLM-L6-v2) + 24 Metadata features (No TF-IDF).
-Uses the SAME preprocessing, SBERT model, feature ordering, scaler, classifier,
-and calibration pipeline as during training.
+Inference engine for email spam detection.
 """
 
 import joblib
@@ -20,9 +16,7 @@ from src.explain import categorize_confidence, format_explanations
 
 
 class EmailSpamPredictor:
-    """
-    Predictor class that loads trained SBERT + metadata model pipeline and performs inference.
-    """
+    """Predictor class for running inference on email content."""
     def __init__(self, model_path: Path = None):
         root_dir = get_project_root()
         if model_path is None:
@@ -48,11 +42,8 @@ class EmailSpamPredictor:
         html_content: str = "",
         attachment_count: int = 0
     ) -> Dict[str, Any]:
-        """
-        Predict whether an email is HAM or SPAM using Sentence-BERT embeddings + metadata.
-        Uses the SAME pipeline as training: feature extraction → scaling → SBERT → concat → predict.
-        """
-        # 1. Structural & metadata feature extraction (24 features)
+        """Predict HAM or SPAM for given email text and metadata."""
+        # Extract metadata features
         raw_dict = {
             "subject": subject,
             "body": body,
@@ -63,14 +54,14 @@ class EmailSpamPredictor:
         num_df = pd.DataFrame([feat_dict])[self.feature_columns]
         num_scaled = self.scaler.transform(num_df) * self.meta_weight
 
-        # 2. Sentence-BERT 384-dimensional dense semantic embedding
+        # Generate SBERT embedding
         combined_text = combine_subject_body(subject, body)
         sbert_vec = generate_text_embeddings(combined_text)
 
-        # 3. Concatenate into combined hybrid feature vector (408-dim)
+        # Combine feature vectors
         X_infer = np.hstack([sbert_vec, num_scaled])
 
-        # 4. Predict calibrated probability
+        # Model inference
         if hasattr(self.model, "predict_proba"):
             proba = float(self.model.predict_proba(X_infer)[0, 1])
         elif hasattr(self.model, "decision_function"):
@@ -79,14 +70,10 @@ class EmailSpamPredictor:
         else:
             proba = 1.0 if self.model.predict(X_infer)[0] == 1 else 0.0
 
-        # 5. Threshold decisioning
         pred_class = 1 if proba >= self.optimal_threshold else 0
         label_name = "SPAM" if pred_class == 1 else "HAM"
 
-        # 6. Confidence Band Categorization
         conf_meta = categorize_confidence(proba, threshold=self.optimal_threshold, feat_dict=feat_dict)
-
-        # 7. Format risk and legitimate signal explanations
         signals_dict = format_explanations(feat_dict, is_spam=(pred_class == 1))
 
         return {

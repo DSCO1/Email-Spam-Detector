@@ -1,11 +1,5 @@
 """
-Production training pipeline for the Intelligent Email Spam Detection System.
-Executes 70/15/15 stratified split (Zero Data Leakage), generates 384-dim SBERT embeddings,
-fuses 24 metadata features (weighted by META_WEIGHT=0.5 to balance SBERT vs Metadata vector norms),
-benchmarks candidate classifiers (Logistic Regression, Linear SVM, Random Forest, HistGradientBoosting),
-calibrates ALL models' probabilities, optimizes validation decision thresholds, evaluates on
-hard-negative banking test set, and exports artifacts.
-Purely relies on Sentence-BERT (all-MiniLM-L6-v2) + Metadata features (stale TF-IDF logic removed).
+Training pipeline for the Email Spam Detection System.
 """
 
 import json
@@ -32,10 +26,7 @@ META_WEIGHT = 0.5
 
 
 def compute_comprehensive_metrics(y_true: np.ndarray, y_pred: np.ndarray, y_prob: np.ndarray) -> dict:
-    """
-    Compute Accuracy, Precision, Recall, F1, Legitimate Recall (Ham Recall),
-    False Positive Rate (FPR), and Confusion Matrix.
-    """
+    """Compute precision, recall, f1, legitimate recall, and confusion matrix."""
     cm = confusion_matrix(y_true, y_pred)
     tn, fp, fn, tp = cm.ravel()
 
@@ -62,12 +53,9 @@ def compute_comprehensive_metrics(y_true: np.ndarray, y_pred: np.ndarray, y_prob
 
 
 def get_banking_validation_set():
-    """
-    Construct a hard-negative banking validation set with known labels.
-    These are NOT in the training data — used purely for evaluation.
-    """
+    """Banking evaluation set with known labels."""
     examples = [
-        # HAM - Banking notifications
+        # Banking notifications (HAM)
         {"subject": "Salary Credit – INR 48,000",
          "body": "Dear Customer, Your monthly salary of INR 48,000 has been credited to your savings account ending 6712 on August 25, 2026. Available Balance: INR 1,05,300. Thank you for banking with us.",
          "label": 0},
@@ -99,7 +87,7 @@ def get_banking_validation_set():
          "body": "Dear Customer, NEFT transfer of INR 12,000 to beneficiary Mrs. Anita Verma has been completed from your account ending 6712. NEFT Ref: NEFT/2026/0825/00456.",
          "label": 0},
 
-        # SPAM - Phishing emails
+        # Phishing emails (SPAM)
         {"subject": "URGENT: Verify Your Account or Face Suspension",
          "body": "Dear Customer, Your bank account will be permanently suspended unless you verify your identity within 12 hours. Click the secure link below: http://192.168.10.55/verify-account Enter your net banking password and OTP to confirm.",
          "label": 1},
@@ -120,9 +108,7 @@ def get_banking_validation_set():
 
 
 def evaluate_on_banking_set(model, scaler, meta_weight, threshold):
-    """
-    Evaluate model on the hard-negative banking validation set.
-    """
+    """Evaluate model performance on the banking validation set."""
     examples = get_banking_validation_set()
 
     y_true = []
@@ -175,13 +161,11 @@ def evaluate_on_banking_set(model, scaler, meta_weight, threshold):
     correct_count = int(np.sum(y_true == y_pred))
     total_count = len(y_true)
 
-    # Compute HAM-specific recall (banking emails only)
     ham_mask = y_true == 0
     ham_correct = int(np.sum((y_true[ham_mask] == y_pred[ham_mask])))
     ham_total = int(ham_mask.sum())
     ham_recall = float(ham_correct / max(1, ham_total))
 
-    # Compute SPAM-specific recall (phishing emails only)
     spam_mask = y_true == 1
     spam_correct = int(np.sum((y_true[spam_mask] == y_pred[spam_mask])))
     spam_total = int(spam_mask.sum())
@@ -198,18 +182,16 @@ def evaluate_on_banking_set(model, scaler, meta_weight, threshold):
 
 
 def train_spam_detector(random_state: int = 42) -> dict:
-    """
-    Train, validate, calibrate, and compare multiple classifiers on SBERT + Metadata features.
-    """
+    """Train, validate, and evaluate email classification models."""
     root_dir = get_project_root()
     models_dir = root_dir / "models"
     models_dir.mkdir(parents=True, exist_ok=True)
 
-    print("Step 1: Loading augmented clean dataset (with hard-negative banking examples)...")
+    print("Step 1: Loading clean dataset...")
     df = load_clean_data()
     print(f"Dataset loaded: {df.shape[0]} rows, {df.shape[1]} columns.")
 
-    print("Step 2: Extracting 24 Engineered Metadata Features...")
+    print("Step 2: Extracting metadata features...")
     df["target"] = df["label_name"].apply(lambda x: 1 if str(x).lower() == "spam" else 0)
     df = add_engineered_features_df(df)
 
@@ -218,7 +200,7 @@ def train_spam_detector(random_state: int = 42) -> dict:
         for s, b in zip(df["subject"], df["body"])
     ]
 
-    print("Step 3: Executing 70% Train / 15% Validation / 15% Test Stratified Split...")
+    print("Step 3: Splitting dataset into train, val, and test sets...")
     X_df = df.drop(columns=["target"])
     y = df["target"].values
 
@@ -226,39 +208,35 @@ def train_spam_detector(random_state: int = 42) -> dict:
     spam_count = int((y == 1).sum())
     print(f"Total: {len(y)} | HAM: {ham_count} | SPAM: {spam_count}")
 
-    # 70% Train, 30% Temp (Val + Test)
     X_train_df, X_temp_df, y_train, y_temp = train_test_split(
         X_df, y, test_size=0.30, random_state=random_state, stratify=y
     )
 
-    # Split Temp 50/50 into Validation (15%) and Test (15%)
     X_val_df, X_test_df, y_val, y_test = train_test_split(
         X_temp_df, y_temp, test_size=0.50, random_state=random_state, stratify=y_temp
     )
 
     print(f"Train set: {len(X_train_df)} | Val set: {len(X_val_df)} | Test set: {len(X_test_df)}")
 
-    print("Step 4: Generating 384-dimensional Sentence-BERT Embeddings (all-MiniLM-L6-v2)...")
+    print("Step 4: Generating SBERT embeddings...")
     train_embeddings = generate_text_embeddings(X_train_df["combined_text"].tolist(), show_progress=False)
     val_embeddings = generate_text_embeddings(X_val_df["combined_text"].tolist(), show_progress=False)
     test_embeddings = generate_text_embeddings(X_test_df["combined_text"].tolist(), show_progress=False)
 
     print(f"SBERT Embeddings Shape: Train {train_embeddings.shape}, Val {val_embeddings.shape}, Test {test_embeddings.shape}")
 
-    print(f"Step 5: Scaling 24 Metadata Features with META_WEIGHT={META_WEIGHT}...")
+    print(f"Step 5: Scaling metadata features...")
     scaler = StandardScaler()
     X_train_num = scaler.fit_transform(X_train_df[FEATURE_COLUMNS]) * META_WEIGHT
     X_val_num = scaler.transform(X_val_df[FEATURE_COLUMNS]) * META_WEIGHT
     X_test_num = scaler.transform(X_test_df[FEATURE_COLUMNS]) * META_WEIGHT
 
-    # 408-dimensional combined feature vectors (384 SBERT + 24 Metadata)
     X_train_c = np.hstack([train_embeddings, X_train_num])
     X_val_c = np.hstack([val_embeddings, X_val_num])
     X_test_c = np.hstack([test_embeddings, X_test_num])
 
-    print("\nStep 6: Multi-Classifier Benchmarking & Threshold Grid Search...")
+    print("\nStep 6: Training candidate models...")
 
-    # Model 1: Calibrated Logistic Regression (SBERT + Metadata)
     print("  Training Model B1: Calibrated Logistic Regression...")
     clf_lr_base = LogisticRegression(C=1.0, max_iter=1000, random_state=random_state)
     clf_lr = CalibratedClassifierCV(clf_lr_base, cv=5, method='sigmoid')
@@ -271,7 +249,6 @@ def train_spam_detector(random_state: int = 42) -> dict:
     metrics_lr = compute_comprehensive_metrics(y_test, test_preds_lr, test_probs_lr)
     metrics_lr["optimal_threshold"] = best_thresh_lr
 
-    # Model 2: Calibrated Linear SVM (SBERT + Metadata)
     print("  Training Model B2: Calibrated Linear SVM...")
     clf_svm = CalibratedClassifierCV(LinearSVC(C=0.5, random_state=random_state, dual=False), cv=3)
     clf_svm.fit(X_train_c, y_train)
@@ -282,7 +259,6 @@ def train_spam_detector(random_state: int = 42) -> dict:
     metrics_svm = compute_comprehensive_metrics(y_test, test_preds_svm, test_probs_svm)
     metrics_svm["optimal_threshold"] = best_thresh_svm
 
-    # Model 3: Calibrated Random Forest (SBERT + Metadata)
     print("  Training Model B3: Calibrated Random Forest...")
     clf_rf = CalibratedClassifierCV(RandomForestClassifier(n_estimators=100, max_depth=12, random_state=random_state), cv=3)
     clf_rf.fit(X_train_c, y_train)
@@ -293,7 +269,6 @@ def train_spam_detector(random_state: int = 42) -> dict:
     metrics_rf = compute_comprehensive_metrics(y_test, test_preds_rf, test_probs_rf)
     metrics_rf["optimal_threshold"] = best_thresh_rf
 
-    # Model 4: Calibrated HistGradientBoosting (SBERT + Metadata)
     print("  Training Model B4: Calibrated HistGradientBoosting...")
     clf_gb = CalibratedClassifierCV(HistGradientBoostingClassifier(random_state=random_state), cv=3)
     clf_gb.fit(X_train_c, y_train)
@@ -316,7 +291,6 @@ def train_spam_detector(random_state: int = 42) -> dict:
         print(f"[{model_name}]")
         print(f"   Accuracy: {res['accuracy']:.4f} | Precision: {res['precision']:.4f} | Recall: {res['recall']:.4f} | F1: {res['f1']:.4f} | Legitimate Recall: {res['legitimate_recall']:.4f} | FPR: {res['false_positive_rate']:.4f} | FP: {res['false_positives']} | FN: {res['false_negatives']}")
 
-    # Select champion based on best F1 with lowest FPR
     best_model_name = None
     best_composite = -1.0
     for mname, mmetrics in comparison_results.items():
@@ -353,8 +327,7 @@ def train_spam_detector(random_state: int = 42) -> dict:
 
     print(f"\nSelected Champion Model: {champion_name} (Threshold = {champion_thresh:.2f})")
 
-    # Step 7: Hard-Negative Banking Evaluation
-    print("\nStep 7: Evaluating on Hard-Negative Banking Validation Set...")
+    print("\nStep 7: Evaluating on banking validation set...")
     banking_eval = evaluate_on_banking_set(champion_model, scaler, META_WEIGHT, champion_thresh)
     print(f"\n=== HARD-NEGATIVE BANKING EVALUATION ===")
     print(f"Accuracy: {banking_eval['accuracy']*100:.1f}% ({banking_eval['correct']}/{banking_eval['total']})")
@@ -365,7 +338,7 @@ def train_spam_detector(random_state: int = 42) -> dict:
 
     fp_df, fn_df = perform_error_analysis(X_test_df, y_test, champion_test_preds, champion_test_probs)
 
-    print("\nStep 8: Saving Model Pipeline & Experimental Metadata...")
+    print("\nStep 8: Saving artifacts...")
     joblib_path = models_dir / "final_spam_classifier.joblib"
     pkl_path = models_dir / "final_model" / "spam_classifier_pipeline.pkl"
     pkl_path.parent.mkdir(parents=True, exist_ok=True)
@@ -444,7 +417,7 @@ def train_spam_detector(random_state: int = 42) -> dict:
     with open(metadata_path, "w") as f:
         json.dump(metadata_export, f, indent=4)
 
-    print(f"Artifacts successfully saved to {joblib_path}, {metrics_path}, and {metadata_path}")
+    print(f"Artifacts saved to {joblib_path}, {metrics_path}, and {metadata_path}")
 
     return {
         "champion_model": champion_name,

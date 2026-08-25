@@ -1,7 +1,5 @@
 """
-Text preprocessing and cleaning pipeline for Email Spam Detection.
-Preserves important spam indicators such as punctuation, capitalization,
-numbers, currency symbols, and URL tokens.
+Text preprocessing utilities for email content.
 """
 
 import re
@@ -17,9 +15,7 @@ MULTI_SPACE_REGEX = re.compile(r"\s+")
 
 
 def clean_html(text: str) -> str:
-    """
-    Remove HTML markup while preserving plain text payload.
-    """
+    """Remove HTML tags from text."""
     if not text or not isinstance(text, str):
         return ""
     if "<" in text and ">" in text:
@@ -38,26 +34,12 @@ def preprocess_text(
     normalize_emails: bool = False,
     preserve_indicators: bool = True
 ) -> str:
-    """
-    Preprocess raw text for NLP models.
-
-    Args:
-        text: Input string (subject, body, or combined text)
-        lower: If True, convert text to lowercase
-        normalize_urls: If True, replace URLs with a token ' HTTPURL '
-        normalize_emails: If True, replace emails with a token ' EMAILADDR '
-        preserve_indicators: If True, keep special characters ($ % !) intact
-
-    Returns:
-        Cleaned text string
-    """
+    """Clean and normalize raw text for NLP models."""
     if not isinstance(text, str) or not text.strip():
         return ""
 
-    # Strip HTML first if present
     cleaned = clean_html(text)
 
-    # Optionally replace tokens
     if normalize_urls:
         cleaned = URL_REGEX.sub(" HTTPURL ", cleaned)
     if normalize_emails:
@@ -66,15 +48,12 @@ def preprocess_text(
     if lower:
         cleaned = cleaned.lower()
 
-    # Normalize whitespace
     cleaned = MULTI_SPACE_REGEX.sub(" ", cleaned).strip()
     return cleaned
 
 
 def combine_subject_body(subject: str, body: str) -> str:
-    """
-    Combine email subject and body into a single unified text string.
-    """
+    """Combine email subject and body into a single string."""
     subj = subject if isinstance(subject, str) else ""
     bdy = body if isinstance(body, str) else ""
     return f"{subj.strip()} {bdy.strip()}".strip()

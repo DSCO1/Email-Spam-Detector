@@ -1,8 +1,5 @@
 """
-Model evaluation, metrics computation, validation threshold optimization,
-and error analysis utilities.
-Stale TF-IDF-specific logic (get_top_features) removed — this module is
-purely SBERT + metadata focused.
+Model evaluation, metrics computation, and threshold search utilities.
 """
 
 import pandas as pd
@@ -24,9 +21,7 @@ def compute_metrics(
     y_pred: np.ndarray,
     y_proba: np.ndarray = None
 ) -> Dict[str, Any]:
-    """
-    Compute metrics for binary spam classification (spam=1, ham=0).
-    """
+    """Compute classification metrics for evaluation."""
     acc = accuracy_score(y_true, y_pred)
     prec = precision_score(y_true, y_pred, pos_label=1, zero_division=0)
     rec = recall_score(y_true, y_pred, pos_label=1, zero_division=0)
@@ -58,11 +53,7 @@ def compute_metrics(
 
 
 def find_optimal_threshold(y_val: np.ndarray, y_val_proba: np.ndarray) -> Dict[str, Any]:
-    """
-    Find optimal classification probability threshold on validation set.
-    Uses a composite score that heavily penalizes FPR (3×) to strongly
-    prioritize legitimate email recall while maintaining strong spam detection.
-    """
+    """Find classification threshold optimizing F1 while penalizing false positives."""
     best_threshold = 0.50
     best_score = -1.0
     best_metrics = None
@@ -73,7 +64,6 @@ def find_optimal_threshold(y_val: np.ndarray, y_val_proba: np.ndarray) -> Dict[s
         y_pred = (y_val_proba >= thresh).astype(int)
         metrics = compute_metrics(y_val, y_pred, y_val_proba)
 
-        # Heavy FPR penalty (3×) to minimize false positives on legitimate emails
         score = metrics["f1"] - (metrics["false_positive_rate"] * 3.0)
         if score > best_score:
             best_score = score
@@ -92,16 +82,13 @@ def perform_error_analysis(
     y_pred: np.ndarray,
     y_proba: np.ndarray = None
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
-    """
-    Extract False Positives (HAM predicted as SPAM) and False Negatives (SPAM predicted as HAM).
-    """
+    """Extract false positives and false negatives from test results."""
     df_analysis = df_test.copy()
     df_analysis["actual"] = y_true
     df_analysis["predicted"] = y_pred
     if y_proba is not None:
         df_analysis["spam_probability"] = y_proba
 
-    fp = df_analysis[(df_analysis["actual"] == 0) & (df_analysis["predicted"] == 1)].copy()
-    fn = df_analysis[(df_analysis["actual"] == 1) & (df_analysis["predicted"] == 0)].copy()
-
-    return fp, fn
+    fps = df_analysis[(df_analysis["actual"] == 0) & (df_analysis["predicted"] == 1)]
+    fns = df_analysis[(df_analysis["actual"] == 1) & (df_analysis["predicted"] == 0)]
+    return fps, fns
